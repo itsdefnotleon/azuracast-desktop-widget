@@ -66,6 +66,12 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
         <TextBlock x:Name="Duration" HorizontalAlignment="Right" Foreground="#FFE8C3D8" FontSize="10"/>
       </DockPanel>
       <DockPanel Margin="0,10,0,0">
+        <Button x:Name="PrevBtn" DockPanel.Dock="Left" Width="26" Height="26" Margin="0,0,6,0" Cursor="Hand" Foreground="#FFFF9EC7" FontSize="10" Content="&#x23EE;" Visibility="Collapsed" ToolTip="Previous">
+          <Button.Template>
+            <ControlTemplate TargetType="Button">
+              <Border CornerRadius="13" BorderBrush="#FFB98CFF" BorderThickness="1.5" Background="#22B98CFF"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            </ControlTemplate>
+          </Button.Template>        </Button>
         <Button x:Name="PlayBtn" DockPanel.Dock="Left" Width="34" Height="34" Cursor="Hand" Foreground="#FF2B1A2F" FontSize="14" FontWeight="Bold" BorderThickness="0">
           <Button.Template>
             <ControlTemplate TargetType="Button">
@@ -73,6 +79,12 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
             </ControlTemplate>
           </Button.Template>
         </Button>
+        <Button x:Name="NextBtn" DockPanel.Dock="Left" Width="26" Height="26" Margin="6,0,0,0" Cursor="Hand" Foreground="#FFFF9EC7" FontSize="10" Content="&#x23ED;" Visibility="Collapsed" ToolTip="Next">
+          <Button.Template>
+            <ControlTemplate TargetType="Button">
+              <Border CornerRadius="13" BorderBrush="#FFB98CFF" BorderThickness="1.5" Background="#22B98CFF"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            </ControlTemplate>
+          </Button.Template>        </Button>
         <Button x:Name="ReqBtn" DockPanel.Dock="Right" Content="REQUEST" Height="26" Cursor="Hand" Foreground="#FFFF9EC7" FontSize="10" FontWeight="ExtraBold">
           <Button.Template>
             <ControlTemplate TargetType="Button">
@@ -129,6 +141,64 @@ $win.Add_MouseLeftButtonDown({
     $cfg | ConvertTo-Json | Set-Content $cfgPath
 })
 $menu = New-Object Windows.Controls.ContextMenu
+$menu.HasDropShadow = $false
+$menu.Resources.MergedDictionaries.Add([Windows.Markup.XamlReader]::Parse(@"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="MenuBg" Color="#F22B1A2F"/>
+  <SolidColorBrush x:Key="MenuBorder" Color="#FFB98CFF"/>
+  <SolidColorBrush x:Key="MenuHi" Color="#40FF9EC7"/>
+  <SolidColorBrush x:Key="MenuText" Color="#FFFFF0F6"/>
+  <SolidColorBrush x:Key="MenuSub" Color="#FFE8C3D8"/>
+  <SolidColorBrush x:Key="MenuAccent" Color="#FFFF9EC7"/>
+  <Style TargetType="ContextMenu">
+    <Setter Property="OverridesDefaultStyle" Value="True"/>
+    <Setter Property="FontFamily" Value="Montserrat"/>
+    <Setter Property="Template"><Setter.Value>
+      <ControlTemplate TargetType="ContextMenu">
+        <Border Background="{DynamicResource MenuBg}" BorderBrush="{DynamicResource MenuBorder}" BorderThickness="1.5" CornerRadius="10" Padding="4">
+          <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+        </Border>
+      </ControlTemplate>
+    </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="MenuSep" TargetType="Separator">
+    <Setter Property="Template"><Setter.Value>
+      <ControlTemplate TargetType="Separator"><Border Height="1" Margin="8,4" Background="{DynamicResource MenuBorder}" Opacity="0.5"/></ControlTemplate>
+    </Setter.Value></Setter>
+  </Style>
+  <Style TargetType="MenuItem">
+    <Setter Property="Foreground" Value="{DynamicResource MenuText}"/>
+    <Setter Property="FontFamily" Value="Montserrat"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Template"><Setter.Value>
+      <ControlTemplate TargetType="MenuItem">
+        <Grid>
+          <Border x:Name="Bd" CornerRadius="6" Padding="6,6,10,6" Background="Transparent">
+            <DockPanel>
+              <TextBlock x:Name="Chk" Text="&#x2713;" Width="18" DockPanel.Dock="Left" Foreground="{DynamicResource MenuAccent}" FontWeight="Bold" Visibility="Hidden"/>
+              <TextBlock x:Name="Arr" Text="&#x203A;" DockPanel.Dock="Right" Margin="18,0,0,0" Foreground="{DynamicResource MenuSub}" FontWeight="Bold" Visibility="Collapsed"/>
+              <ContentPresenter ContentSource="Header" RecognizesAccessKey="False" VerticalAlignment="Center"/>
+            </DockPanel>
+          </Border>
+          <Popup Placement="Right" HorizontalOffset="4" VerticalOffset="-5" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"
+                 IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+            <Border Background="{DynamicResource MenuBg}" BorderBrush="{DynamicResource MenuBorder}" BorderThickness="1.5" CornerRadius="10" Padding="4">
+              <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+            </Border>
+          </Popup>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource MenuHi}"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chk" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="HasItems" Value="True"><Setter TargetName="Arr" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value></Setter>
+  </Style>
+</ResourceDictionary>
+"@))
 foreach ($pair in @(@("Refresh", { Update-Widget }), @("Close", { $win.Close() }))) {
     $mi = New-Object Windows.Controls.MenuItem; $mi.Header = $pair[0]; $mi.Add_Click($pair[1]); [void]$menu.Items.Add($mi)
 }
@@ -190,6 +260,7 @@ $menu.Items.Insert(3, $signItem)
 
 $sched = $win.FindName("Sched"); $schedList = $win.FindName("SchedList")
 function Update-Schedule {
+    if ((Get-Command Test-Leon -EA 0) -and (Test-Leon)) { return }
     if ($sched.Visibility -ne "Visible") { return }
     try {
         $items = @(Get-Json $SchedApi) | Where-Object { $_.end_timestamp -gt [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() } | Select-Object -First 5
@@ -234,6 +305,7 @@ $win.ContextMenu = $menu
 $script:start = 0; $script:duration = 0; $script:lastArt = $null
 function Format-Time($s) { "{0}:{1:00}" -f [math]::Floor($s / 60), [math]::Floor($s % 60) }
 function Show-Progress {
+    if ((Get-Command Test-Leon -EA 0) -and (Test-Leon)) { Show-LeonProgress; return }
     if ($script:duration -le 0) { $ui.BarScale.ScaleX = 0; $ui.Elapsed.Text = ""; $ui.Duration.Text = ""; return }
     $el = [math]::Max(0, [math]::Min($script:duration, [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $script:start))
     $ui.BarScale.ScaleX = $el / $script:duration
@@ -248,6 +320,7 @@ function Get-Json($url, $timeout = 10) {
     $o   # returning the variable unrolls JSON arrays (PS 5.1 ConvertFrom-Json emits them as one object)
 }
 function Update-Widget {
+    if ((Get-Command Test-Leon -EA 0) -and (Test-Leon)) { if (-not $script:queue.Count) { Initialize-Leon }; return }
     try {
         $d  = Get-Json $Api
         $np = $d.now_playing
@@ -270,7 +343,7 @@ function Update-Widget {
         Show-Progress; $script:lastData = $d; if (Get-Command Update-Extras -EA 0) { Update-Extras $d }
         if ($songChanged -and (Get-Command Update-MediaInfo -EA 0)) { Update-MediaInfo }
         if (Get-Command Update-FavButton -EA 0) { Update-FavButton }
-        $ui.Status.Text = "♥ ON AIR"
+        $ui.Status.Text = if ((Get-Command Test-Night -EA 0) -and (Test-Night)) { "☾ ON AIR" } else { "♥ ON AIR" }
     } catch {
         $ui.Status.Text = "OFFLINE"
     }
@@ -321,7 +394,7 @@ function Update-MediaInfo {
         $props.MusicProperties.Title = "$($song.title)"
         $props.MusicProperties.Artist = "$($song.artist)"
         $props.MusicProperties.AlbumTitle = "$($script:lastData.station.name)"
-        if ($song.art) { $props.Thumbnail = [Windows.Storage.Streams.RandomAccessStreamReference]::CreateFromUri([Uri]$song.art) }
+        if ($song.art) { try { $props.Thumbnail = [Windows.Storage.Streams.RandomAccessStreamReference]::CreateFromUri([Uri]$song.art) } catch {} }
         $script:mpItem.ApplyDisplayProperties($props)
     } catch {}
 }
@@ -346,6 +419,7 @@ $vol.Value = [double]$cfg.volume; $player.Volume = $vol.Value
 $vol.Add_ValueChanged({ $player.Volume = $vol.Value; $cfg.volume = [math]::Round($vol.Value, 2) })
 $vol.Add_PreviewMouseLeftButtonUp({ $cfg | ConvertTo-Json | Set-Content $cfgPath })
 function Start-Playback {
+    if (Test-Leon) { Resume-Leon; return }
     # open a fresh source each time so you hear the live point, not a stale buffer
     $script:mpItem = New-Object Windows.Media.Playback.MediaPlaybackItem (New-StreamSource)
     Update-MediaInfo
@@ -359,6 +433,7 @@ $playBtn.Add_Click({ if ($script:playing) { Stop-Playback } else { Start-Playbac
 # follow media keys / the Windows overlay: a paused-by-key stream is resumed at the live point
 $mediaSync = New-Object Windows.Threading.DispatcherTimer; $mediaSync.Interval = [TimeSpan]::FromMilliseconds(500)
 $mediaSync.Add_Tick({
+    if (Test-Leon) { Sync-Leon; return }
     if (-not $player.Source) { return }
     $st = "$($player.PlaybackSession.PlaybackState)"
     if ($script:playing -and $st -eq "Paused") { $playBtn.Content = [string][char]0x25B6; $script:playing = $false }
@@ -370,6 +445,7 @@ $win.Add_Closed({ $player.Dispose() })
 # ---------- Up next + recently played ----------
 $hist = $win.FindName("Hist"); $histList = $win.FindName("HistList"); $nextSong = $win.FindName("NextSong")
 function Update-Extras($d) {
+    if ((Get-Command Test-Leon -EA 0) -and (Test-Leon)) { Update-LeonExtras; return }
     if ($hist.Visibility -ne "Visible" -or -not $d) { return }
     $nx = $d.playing_next.song
     $nextSong.Text = if ($nx) { "$($nx.artist) – $($nx.title)" } else { "—" }
@@ -492,7 +568,9 @@ $win.FindName("ReqBtn").Add_Click({ Show-Requests })
 function Switch-Station($server, $shortcode) {
     if ($script:playing) { Stop-Playback }; $player.Source = $null; $script:mpItem = $null
     if ($script:reqWin) { $script:reqWin.Close() }
-    $cfg.server = $server; $cfg.station = $shortcode; $cfg | ConvertTo-Json | Set-Content $cfgPath
+    Stop-LeonDownload; $script:queue = @(); $script:curTrackId = $null
+    $cfg.source = "azuracast"; $cfg.server = $server; $cfg.station = $shortcode; $cfg | ConvertTo-Json | Set-Content $cfgPath
+    Set-SourceUi
     Set-StationUrls
     $script:reqSongs = $null; $script:lastArt = $null; $script:lastData = $null; $ui.Art.Background = [Windows.Media.Brushes]::Transparent
     Update-Widget; Update-Schedule
@@ -538,9 +616,11 @@ function Show-StationPicker {
     $script:loadStations = {
         $list = $script:pk.list; $msg = $script:pk.msg; $bc = [Windows.Media.BrushConverter]::new()
         $srv = $script:pk.server.Text.Trim().TrimEnd("/")
-        if ($srv -and $srv -notmatch '^https?://') { $srv = "https://$srv"; $script:pk.server.Text = $srv }
+        if ($srv -and $srv -notmatch '^https?://') { $srv = $(if ($srv -match '^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|:\d+$') { "http://$srv" } else { "https://$srv" }); $script:pk.server.Text = $srv }
         $list.Children.Clear(); $msg.Text = "Loading stations…"
         $script:pickWin.Dispatcher.Invoke([action]{}, "Background")
+        $stt = $null; try { $stt = Invoke-Leon "/api/status" -server $srv -cookie $(if ($srv -eq $cfg.leonServer) { $cfg.leonCookie } else { "" }) } catch {}
+        if ($stt -and $stt.PSObject.Properties["tracks"] -and $stt.PSObject.Properties["locked"]) { Show-LeonPicker $srv $stt; return }
         try { $all = @(Get-Json "$srv/api/nowplaying" 15) }
         catch { $msg.Text = "Couldn't reach an AzuraCast server at $srv"; return }
         $all = @($all | Where-Object { $_.station })
@@ -576,6 +656,259 @@ function Show-StationPicker {
 $chItem = New-Object Windows.Controls.MenuItem; $chItem.Header = "Change stream…"
 $chItem.Add_Click({ Show-StationPicker })
 $menu.Items.Insert(1, $chItem)
+
+# ---------- leon.music: play your own library ----------
+foreach ($k in "leonServer", "leonPlaylist", "leonCookie") { if (-not $cfg.PSObject.Properties[$k]) { $cfg | Add-Member $k "" } }
+if (-not $cfg.PSObject.Properties["source"])    { $cfg | Add-Member source "azuracast" }
+if (-not $cfg.PSObject.Properties["leonIndex"]) { $cfg | Add-Member leonIndex 0 }
+function Test-Leon { $cfg.source -eq "leon" }
+$cacheDir = Join-Path $PSScriptRoot "cache"
+New-Item -ItemType Directory -Force (Join-Path $cacheDir "tracks"), (Join-Path $cacheDir "covers") | Out-Null
+$script:queue = @(); $script:qi = 0; $script:leonName = "leon.music"; $script:leonPlName = ""
+$script:dl = $null; $script:curTrackId = $null; $script:seg = $null; $script:needSeek = $false
+$prevBtn = $win.FindName("PrevBtn"); $nextBtn = $win.FindName("NextBtn")
+
+function Invoke-Leon($path, $method = "GET", $body = $null, $server = $cfg.leonServer, $cookie = $cfg.leonCookie) {
+    # Windows PowerShell 5.1 silently drops a hand-set Cookie header, so the login cookie goes in a web session
+    $uri = [Uri]"$($server.TrimEnd('/'))$path"
+    $ws = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+    foreach ($part in ("$cookie" -split ';\s*' | Where-Object { $_ -match '=' })) {
+        $nv = $part -split '=', 2; $ws.Cookies.Add((New-Object Net.Cookie($nv[0].Trim(), $nv[1], "/", $uri.Host)))
+    }
+    $rq = @{ Uri = $uri; Method = $method; WebSession = $ws; UseBasicParsing = $true; TimeoutSec = 15 }
+    if ($body) { $rq.Body = ($body | ConvertTo-Json); $rq.ContentType = "application/json" }
+    $r = Invoke-WebRequest @rq
+    $o = [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json
+    $o
+}
+function Connect-Leon($server, $user, $pw) {
+    $s = $null
+    $null = Invoke-WebRequest -Uri "$server/api/auth/login" -Method Post -ContentType "application/json" -UseBasicParsing -TimeoutSec 15 `
+        -Body (@{ username = $user; password = $pw } | ConvertTo-Json) -SessionVariable s
+    (@($s.Cookies.GetCookies([Uri]$server)) | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join "; "
+}
+function New-LeonClient { $wc = New-Object Net.WebClient; if ($cfg.leonCookie) { $wc.Headers.Add("Cookie", $cfg.leonCookie) }; $wc }
+function Get-LeonCover($coverId) {
+    if (-not $coverId) { return $null }
+    $f = Join-Path $cacheDir "covers\$coverId.jpg"
+    try {
+        if (-not (Test-Path $f)) { (New-LeonClient).DownloadFile("$($cfg.leonServer.TrimEnd('/'))/api/cover/$coverId", $f) }
+        $bi = New-Object Windows.Media.Imaging.BitmapImage; $bi.BeginInit(); $bi.CacheOption = "OnLoad"; $bi.UriSource = [Uri]$f; $bi.EndInit()
+        return @{ image = $bi; uri = ([Uri]$f).AbsoluteUri }
+    } catch { return $null }
+}
+function Set-SourceUi {
+    $leon = Test-Leon
+    $prevBtn.Visibility = $nextBtn.Visibility = $(if ($leon) { "Visible" } else { "Collapsed" })
+    if ($leon) { $win.FindName("ReqBtn").Visibility = "Collapsed"; $sched.Visibility = "Collapsed" }
+    else { $sched.Visibility = $(if ($cfg.schedule) { "Visible" } else { "Collapsed" }) }
+}
+function Initialize-Leon {
+    try {
+        $st = Invoke-Leon "/api/status"
+        if ($st.locked) { throw "locked" }
+        $script:leonName = $st.name
+        $script:leonPlName = "All songs (shuffled)"
+        if ($cfg.leonPlaylist -and $cfg.leonPlaylist -ne "*shuffle*") {
+            $pl = @(Invoke-Leon "/api/playlists") | Where-Object { $_.name -eq $cfg.leonPlaylist } | Select-Object -First 1
+            $script:leonPlName = if ($pl) { $pl.display_name } else { $cfg.leonPlaylist }
+            $script:queue = @(Invoke-Leon "/api/tracks?playlist=$([Uri]::EscapeDataString($cfg.leonPlaylist))&limit=100000")
+        } else {
+            $script:queue = @(Invoke-Leon "/api/tracks?limit=100000" | Sort-Object { Get-Random })
+        }
+        if (-not $script:queue.Count) { $ui.Status.Text = "EMPTY"; $ui.Title.Text = "This playlist is empty"; $ui.Artist.Text = ""; return }
+        $script:qi = [math]::Min([math]::Max(0, [int]$cfg.leonIndex), $script:queue.Count - 1)
+        Show-LeonTrack
+    } catch {
+        $locked = "$_" -match "locked|401"
+        $ui.Station.Text = "LEON.MUSIC"; $ui.Status.Text = $(if ($locked) { "SIGN IN" } else { "OFFLINE" })
+        $ui.Title.Text = $(if ($locked) { "Sign in to leon.music" } else { "Can't reach leon.music" })
+        $ui.Artist.Text = "Right-click → Change stream…"; $ui.Info.Text = ""
+    }
+}
+function Show-LeonTrack {
+    $t = $script:queue[$script:qi]
+    $ui.Station.Text = "$($script:leonPlName)".ToUpper()
+    $ui.Title.Text = $t.title; $ui.Artist.Text = $t.artist
+    $ui.Info.Text = (@($t.album, $t.year) | Where-Object { $_ }) -join "  ·  "
+    $cv = Get-LeonCover $t.cover_id
+    if ($cv) { $b = New-Object Windows.Media.ImageBrush $cv.image; $b.Stretch = "UniformToFill"; $ui.Art.Background = $b }
+    else { $ui.Art.Background = [Windows.Media.Brushes]::Transparent }
+    $script:lastArt = $null
+    $script:lastData = [pscustomobject]@{
+        station = [pscustomobject]@{ name = $script:leonName }
+        now_playing = [pscustomobject]@{ song = [pscustomobject]@{ id = "leon$($t.id)"; title = "$($t.title)"; artist = "$($t.artist)"; art = $(if ($cv) { $cv.uri } else { "" }) } } }
+    $ui.Status.Text = "$($script:qi + 1) / $($script:queue.Count)"
+    Update-LeonExtras; Update-FavButton; Show-LeonProgress
+}
+function Update-LeonExtras {
+    if ($hist.Visibility -ne "Visible" -or -not $script:queue.Count) { return }
+    $n = $script:queue[($script:qi + 1) % $script:queue.Count]
+    $nextSong.Text = "$($n.artist) – $($n.title)"
+    $histList.Children.Clear(); $bc = [Windows.Media.BrushConverter]::new()
+    for ($k = 1; $k -le 5 -and $script:qi - $k -ge 0; $k++) {
+        $h = $script:queue[$script:qi - $k]
+        $row = New-Object Windows.Controls.DockPanel; $row.Margin = "0,1,0,1"
+        $tm = New-Object Windows.Controls.TextBlock; $tm.Width = 44; $tm.FontSize = 11; $tm.FontWeight = "SemiBold"; $tm.Foreground = $bc.ConvertFrom("#FFB98CFF")
+        $tm.Text = Format-Time ([double]$h.duration)
+        $nm = New-Object Windows.Controls.TextBlock; $nm.FontSize = 11; $nm.TextTrimming = "CharacterEllipsis"; $nm.Foreground = $bc.ConvertFrom("#FFE8C3D8")
+        $nm.Text = "$($h.artist) – $($h.title)"
+        [void]$row.Children.Add($tm); [void]$row.Children.Add($nm); [void]$histList.Children.Add($row)
+    }
+}
+function Get-LeonTimes {
+    $t = $script:queue[$script:qi]; if (-not $t) { return $null }
+    $pos = 0; $dur = [double]$t.duration
+    if ($player.Source -and $script:curTrackId -eq $t.id) {
+        $pos = $player.PlaybackSession.Position.TotalSeconds
+        $nd = $player.PlaybackSession.NaturalDuration.TotalSeconds
+        if ($script:seg) { $pos -= $script:seg.start; $dur = $script:seg.end - $script:seg.start } elseif ($nd -gt 0) { $dur = $nd }
+    }
+    @{ pos = [math]::Max(0, $pos); dur = $dur }
+}
+function Show-LeonProgress {
+    $tm = Get-LeonTimes
+    if (-not $tm -or $tm.dur -le 0) { $ui.BarScale.ScaleX = 0; $ui.Elapsed.Text = ""; $ui.Duration.Text = ""; return }
+    $ui.BarScale.ScaleX = [math]::Min(1, $tm.pos / $tm.dur)
+    $ui.Elapsed.Text = Format-Time $tm.pos; $ui.Duration.Text = Format-Time $tm.dur
+}
+function Stop-LeonDownload { if ($script:dl) { try { $script:dl.wc.CancelAsync() } catch {}; $script:dl = $null } }
+function Get-CachedTrack($id) { Get-ChildItem (Join-Path $cacheDir "tracks") -Filter "$id.*" -EA 0 | Where-Object { $_.Extension -ne ".part" } | Select-Object -First 1 }
+function Start-LeonDownload($t, $autoplay) {
+    $wc = New-LeonClient
+    $tmp = Join-Path $cacheDir "tracks\$($t.id).part"
+    $script:dl = @{ wc = $wc; id = $t.id; tmp = $tmp; autoplay = $autoplay
+                    task = $wc.DownloadFileTaskAsync("$($cfg.leonServer.TrimEnd('/'))/api/stream/$($t.id)", $tmp) }
+}
+function Start-LeonTrack($idx, $autoplay = $true) {
+    if (-not $script:queue.Count) { return }
+    $script:qi = ($idx % $script:queue.Count + $script:queue.Count) % $script:queue.Count
+    $cfg.leonIndex = $script:qi; $cfg | ConvertTo-Json | Set-Content $cfgPath
+    $player.Pause(); $player.Source = $null; $script:curTrackId = $null
+    Show-LeonTrack
+    $t = $script:queue[$script:qi]
+    $f = Get-CachedTrack $t.id
+    if ($f) { Open-LeonFile $t $f.FullName $autoplay; return }
+    if ($script:dl -and $script:dl.id -eq $t.id) { $script:dl.autoplay = $autoplay }   # it's already being prefetched
+    else { Stop-LeonDownload; Start-LeonDownload $t $autoplay }
+    $ui.Status.Text = "LOADING…"
+}
+function Open-LeonFile($t, $file, $autoplay) {
+    $script:seg = if ($t.mix_end -and [double]$t.mix_end -gt [double]$t.mix_start) { @{ start = [double]$t.mix_start; end = [double]$t.mix_end } } else { $null }
+    $script:needSeek = [bool]$script:seg
+    $script:mpItem = New-Object Windows.Media.Playback.MediaPlaybackItem ([Windows.Media.Core.MediaSource]::CreateFromUri([Uri]$file))
+    Update-MediaInfo
+    $player.Source = $script:mpItem; $player.Volume = $vol.Value; $script:curTrackId = $t.id
+    if ($autoplay) { $player.Play(); $playBtn.Content = [string][char]0x275A + [char]0x275A; $script:playing = $true }
+    $ui.Status.Text = "$($script:qi + 1) / $($script:queue.Count)"
+    try { $null = Invoke-Leon "/api/plays/$($t.id)" "POST" } catch {}   # count the play on the server
+    # keep the cache small: the 15 newest files
+    Get-ChildItem (Join-Path $cacheDir "tracks") -File | Sort-Object LastWriteTime -Descending | Select-Object -Skip 15 | ForEach-Object { try { Remove-Item $_.FullName -EA Stop } catch {} }
+    # prefetch the next song
+    $n = $script:queue[($script:qi + 1) % $script:queue.Count]
+    if (-not (Get-CachedTrack $n.id) -and -not $script:dl) { Start-LeonDownload $n $false }
+}
+function Resume-Leon {
+    $t = $script:queue[$script:qi]
+    if (-not $t) { Initialize-Leon; return }
+    if ($player.Source -and $script:curTrackId -eq $t.id) { $player.Play(); $playBtn.Content = [string][char]0x275A + [char]0x275A; $script:playing = $true }
+    else { Start-LeonTrack $script:qi $true }
+}
+function Sync-Leon {
+    # finish downloads
+    if ($script:dl -and $script:dl.task.IsCompleted) {
+        $d = $script:dl; $script:dl = $null
+        if ($d.task.IsFaulted -or $d.task.IsCanceled) {
+            Remove-Item $d.tmp -EA 0
+            if ($d.autoplay) { $ui.Status.Text = $(if ("$($d.task.Exception)" -match "401") { "SIGN IN" } else { "ERROR" }) }
+        } else {
+            $ct = "$($d.wc.ResponseHeaders['Content-Type'])"
+            $ext = switch -Regex ($ct) { "flac" { ".flac" } "mp4|m4a|aac" { ".m4a" } "ogg|opus" { ".ogg" } "wav" { ".wav" } "webm" { ".webm" } default { ".mp3" } }
+            $final = [IO.Path]::ChangeExtension($d.tmp, $ext); Move-Item $d.tmp $final -Force
+            $t = $script:queue[$script:qi]
+            if ($t -and $t.id -eq $d.id -and -not $script:curTrackId) { Open-LeonFile $t $final $d.autoplay }
+        }
+    }
+    if (-not $player.Source) { return }
+    $ps = $player.PlaybackSession; $st = "$($ps.PlaybackState)"
+    if ($script:needSeek -and $st -eq "Playing") { $ps.Position = [TimeSpan]::FromSeconds($script:seg.start); $script:needSeek = $false }
+    $tm = Get-LeonTimes
+    $ended = $tm -and $tm.dur -gt 0 -and $tm.pos -ge $tm.dur - 0.6
+    if ($script:playing -and ($ended -and ($st -eq "Paused" -or $script:seg))) { Start-LeonTrack ($script:qi + 1) $true; return }
+    if ($script:playing -and $st -eq "Paused") { $playBtn.Content = [string][char]0x25B6; $script:playing = $false }
+    elseif (-not $script:playing -and $st -eq "Playing") { $playBtn.Content = [string][char]0x275A + [char]0x275A; $script:playing = $true }
+}
+$prevBtn.Add_Click({
+    $tm = Get-LeonTimes
+    if ($tm -and $tm.pos -gt 3 -and $script:curTrackId) { $player.PlaybackSession.Position = [TimeSpan]::FromSeconds($(if ($script:seg) { $script:seg.start } else { 0 })) }
+    else { Start-LeonTrack ($script:qi - 1) $script:playing }
+})
+$nextBtn.Add_Click({ Start-LeonTrack ($script:qi + 1) $true })
+function Switch-Leon($server, $playlist) {
+    if ($script:playing) { Stop-Playback }
+    Stop-LeonDownload; $player.Source = $null; $script:curTrackId = $null; $script:queue = @()
+    $cfg.source = "leon"; $cfg.leonServer = $server; $cfg.leonPlaylist = $playlist; $cfg.leonIndex = 0
+    $cfg | ConvertTo-Json | Set-Content $cfgPath
+    Set-SourceUi; Initialize-Leon
+    if ($script:queue.Count) { Start-LeonTrack 0 $true }
+}
+# Change stream window, leon.music flavour: sign in, then pick a playlist
+function Show-LeonPicker($srv, $stt) {
+    $list = $script:pk.list; $msg = $script:pk.msg; $bc = [Windows.Media.BrushConverter]::new(); $list.Children.Clear()
+    if ($stt.locked) {
+        $msg.Text = "$($stt.name) is locked. Sign in with your leon.music account (leave the username empty to use the library password)."
+        $form = New-Object Windows.Controls.StackPanel; $form.Margin = "0,4,0,0"
+        foreach ($lbl in "USERNAME", "PASSWORD") {
+            $l = New-Object Windows.Controls.TextBlock; $l.Text = $lbl; $l.FontSize = 10; $l.FontWeight = "Bold"; $l.Margin = "0,6,0,4"; $l.Foreground = $bc.ConvertFrom("#FFB98CFF"); [void]$form.Children.Add($l)
+            $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 10; $bd.Padding = "10,6"; $bd.Background = $bc.ConvertFrom("#33FF9EC7")
+            $box = if ($lbl -eq "PASSWORD") { New-Object Windows.Controls.PasswordBox } else { New-Object Windows.Controls.TextBox }
+            $box.Background = [Windows.Media.Brushes]::Transparent; $box.BorderThickness = 0; $box.FontSize = 13
+            $box.Foreground = $bc.ConvertFrom("#FFFFF0F6"); $box.CaretBrush = $bc.ConvertFrom("#FFFF9EC7")
+            $bd.Child = $box; [void]$form.Children.Add($bd)
+            if ($lbl -eq "PASSWORD") { $script:pk.pw = $box } else { $script:pk.user = $box }
+        }
+        $go = New-Object Windows.Controls.Button; $go.Content = "SIGN IN"; $go.Margin = "0,14,0,0"; $go.Padding = "0,8"; $go.Cursor = "Hand"; $go.FontWeight = "ExtraBold"; $go.FontSize = 11
+        $go.Background = $bc.ConvertFrom("#FFFF9EC7"); $go.Foreground = $bc.ConvertFrom("#FF2B1A2F"); $go.BorderThickness = 0; $go.Tag = $srv
+        $script:leonSignIn = {
+            param($b)
+            $s = $script:pk.server.Text.Trim().TrimEnd("/")
+            try {
+                $ck = Connect-Leon $s $script:pk.user.Text.Trim() $script:pk.pw.Password
+                if (-not $ck) { throw "no cookie" }
+                $cfg.leonServer = $s; $cfg.leonCookie = $ck; $cfg | ConvertTo-Json | Set-Content $cfgPath
+                $script:pk.pw.Clear()
+                Show-LeonPicker $s (Invoke-Leon "/api/status" -server $s -cookie $ck); Update-Theme
+            } catch { $err = "$_"; $script:pk.msg.Text = $(if ($err -match "401|Unauthorized") { "Wrong username or password." } elseif ($err -match "429") { "Too many attempts. Wait a minute and try again." } else { "Sign-in failed: $($_.Exception.Message)" }) }
+        }
+        $go.Add_Click($script:leonSignIn)
+        $script:pk.pw.Add_KeyDown({ param($sd, $e) if ($e.Key -eq "Return") { & $script:leonSignIn $null } })
+        [void]$form.Children.Add($go)
+        [void]$list.Children.Add($form)
+        [void]$script:pk.user.Focus()
+        return
+    }
+    $pls = @()
+    try { $pls = @(Invoke-Leon "/api/playlists" -server $srv -cookie $(if ($srv -eq $cfg.leonServer) { $cfg.leonCookie } else { "" })) } catch {}
+    $msg.Text = "$($stt.name) · $($stt.tracks) songs — click a playlist to play it on the widget"
+    $items = @([pscustomobject]@{ name = "*shuffle*"; display_name = "Shuffle all songs"; sub = "$($stt.tracks) songs, random order" })
+    $items += $pls | ForEach-Object { [pscustomobject]@{ name = $_.name; display_name = $_.display_name; sub = "$($_.track_count) songs  ·  $(Format-Time ([double]$_.total_duration))" } }
+    foreach ($it in $items) {
+        $isCur = (Test-Leon) -and $cfg.leonServer -eq $srv -and $cfg.leonPlaylist -eq $it.name
+        $card = New-Object Windows.Controls.Border
+        $card.CornerRadius = 12; $card.Padding = "12,9"; $card.Margin = "0,0,0,6"; $card.Cursor = "Hand"; $card.BorderThickness = 1.5
+        $card.Background = $bc.ConvertFrom($(if ($isCur) { "#44FF9EC7" } else { "#22B98CFF" }))
+        $card.BorderBrush = $bc.ConvertFrom($(if ($isCur) { "#FFFF9EC7" } else { "#00000000" }))
+        $card.Tag = @{ server = $srv; playlist = $it.name }
+        $sp2 = New-Object Windows.Controls.StackPanel
+        $n = New-Object Windows.Controls.TextBlock; $n.Text = "$($it.display_name)" + $(if ($isCur) { "  ♥ current" } else { "" }); $n.FontSize = 13; $n.FontWeight = "Bold"; $n.Foreground = $bc.ConvertFrom("#FFFFF0F6"); $n.TextTrimming = "CharacterEllipsis"
+        $s2 = New-Object Windows.Controls.TextBlock; $s2.Text = $it.sub; $s2.FontSize = 10; $s2.FontWeight = "SemiBold"; $s2.Foreground = $bc.ConvertFrom("#FFB98CFF")
+        [void]$sp2.Children.Add($n); [void]$sp2.Children.Add($s2); $card.Child = $sp2
+        $card.Add_MouseLeftButtonUp({ param($sender) Switch-Leon $sender.Tag.server $sender.Tag.playlist; $script:pickWin.Close() })
+        $card.Add_MouseLeftButtonDown({ param($sender, $e) $e.Handled = $true })
+        [void]$list.Children.Add($card)
+    }
+}
+Set-SourceUi
 
 # ---------- Favorites ----------
 $favPath = Join-Path $PSScriptRoot "favorites.json"
@@ -668,35 +1001,49 @@ $Themes = [ordered]@{
     "Sunset"     = @{ accent="FDBA74"; accent2="F472B6"; text="FFF7ED"; sub="FED7AA"; bg1="2A140E"; bg2="3B1A22"; art="4A2A24" }
     "Mono"       = @{ accent="E5E5E5"; accent2="A3A3A3"; text="FAFAFA"; sub="D4D4D4"; bg1="141414"; bg2="262626"; art="333333" }
 }
-$NightScale = @{ accent=0.78; accent2=0.78; text=0.86; sub=0.78; bg1=0.5; bg2=0.5; art=0.6 }
+$NightScale = @{ accent=0.85; accent2=0.85; text=0.92; sub=0.85; bg1=0.35; bg2=0.35; art=0.5 }
+$NightTint  = @{ accent="8EA2FF"; accent2="6F7BE8"; text="DCE4FF"; sub="A9B6E8"; bg1="070B24"; bg2="141A48"; art="1A2050" }
+$NightMix   = @{ accent=0.45; accent2=0.5; text=0.5; sub=0.55; bg1=0.7; bg2=0.7; art=0.6 }
+# at night the panels also get more solid, so the darker colours show over a bright wallpaper (exact pairs, so day restores cleanly)
+$NightAlpha = @{ 0xA6 = 0xE0; 0xF2 = 0xFA }
+$DayAlpha = @{}; foreach ($k in $NightAlpha.Keys) { $DayAlpha[$NightAlpha[$k]] = $k }
+$script:targetNight = $false
 function Get-Palette($name, $night) {
     $t = $Themes[$name]; if (-not $t) { $t = $Themes["Neuro-sama"] }
     if (-not $night) { return $t }
+    # night: dim each colour and pull it toward a moonlit blue, so every theme keeps its identity but feels like night
     $n = @{}
     foreach ($k in $t.Keys) {
         $v = [Convert]::ToInt32($t[$k], 16); $f = $NightScale[$k]
-        $n[$k] = "{0:X2}{1:X2}{2:X2}" -f [int](($v -shr 16 -band 255) * $f), [int](($v -shr 8 -band 255) * $f), [int](($v -band 255) * $f)
+        $tv = [Convert]::ToInt32($NightTint[$k], 16); $m = $NightMix[$k]
+        $rgb = foreach ($sh in 16, 8, 0) { [int](((($v -shr $sh) -band 255) * $f) * (1 - $m) + ((($tv -shr $sh) -band 255) * $m)) }
+        $n[$k] = "{0:X2}{1:X2}{2:X2}" -f $rgb[0], $rgb[1], $rgb[2]
     }
     $n
 }
 # reverse lookup: any colour from any theme (day or night) -> its role
-$script:roleOf = @{}
-foreach ($tn in $Themes.Keys) { foreach ($nt in $false, $true) { $pl = Get-Palette $tn $nt; foreach ($k in $pl.Keys) { $script:roleOf[$pl[$k]] = $k } } }
+$script:roleOf = @{}; $script:nightHex = @{}
+foreach ($tn in $Themes.Keys) { foreach ($nt in $false, $true) { $pl = Get-Palette $tn $nt; foreach ($k in $pl.Keys) { $script:roleOf[$pl[$k]] = $k; if ($nt) { $script:nightHex[$pl[$k]] = $true } } } }
 
+function Convert-ThemeColor($col, $pal) {
+    $hex = "{0:X2}{1:X2}{2:X2}" -f $col.R, $col.G, $col.B
+    $role = $script:roleOf[$hex]; if (-not $role) { return $null }
+    $a = [int]$col.A
+    if ($role -like "bg*") {
+        if ($script:nightHex[$hex] -and $DayAlpha.ContainsKey($a)) { $a = $DayAlpha[$a] }
+        if ($script:targetNight -and $NightAlpha.ContainsKey($a)) { $a = $NightAlpha[$a] }
+    }
+    if ($pal[$role] -eq $hex -and $a -eq $col.A) { return $null }
+    $v = [Convert]::ToInt32($pal[$role], 16)
+    [Windows.Media.Color]::FromArgb($a, ($v -shr 16 -band 255), ($v -shr 8 -band 255), ($v -band 255))
+}
 function Convert-ThemeBrush($b, $pal) {
     if ($b -is [Windows.Media.SolidColorBrush]) {
-        $col = $b.Color; $hex = "{0:X2}{1:X2}{2:X2}" -f $col.R, $col.G, $col.B
-        $role = $script:roleOf[$hex]; if (-not $role -or $pal[$role] -eq $hex) { return $null }
-        $v = [Convert]::ToInt32($pal[$role], 16)
-        return New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb($col.A, ($v -shr 16 -band 255), ($v -shr 8 -band 255), ($v -band 255)))
+        $nc = Convert-ThemeColor $b.Color $pal; if ($nc) { return [Windows.Media.SolidColorBrush]::new($nc) }; return $null
     }
     if ($b -is [Windows.Media.GradientBrush]) {
         $nb = $b.Clone(); $changed = $false
-        foreach ($st in $nb.GradientStops) {
-            $col = $st.Color; $hex = "{0:X2}{1:X2}{2:X2}" -f $col.R, $col.G, $col.B
-            $role = $script:roleOf[$hex]
-            if ($role -and $pal[$role] -ne $hex) { $v = [Convert]::ToInt32($pal[$role], 16); $st.Color = [Windows.Media.Color]::FromArgb($col.A, ($v -shr 16 -band 255), ($v -shr 8 -band 255), ($v -band 255)); $changed = $true }
-        }
+        foreach ($st in $nb.GradientStops) { $nc = Convert-ThemeColor $st.Color $pal; if ($nc) { $st.Color = $nc; $changed = $true } }
         if ($changed) { return $nb }
     }
     $null
@@ -719,9 +1066,35 @@ function Update-ThemeTree($root, $pal) {
 if (-not $cfg.PSObject.Properties["theme"])    { $cfg | Add-Member theme "Neuro-sama" }
 if (-not $cfg.PSObject.Properties["autoDark"]) { $cfg | Add-Member autoDark $false }
 function Test-Night { $h = (Get-Date).Hour; [bool]$cfg.autoDark -and ($h -ge 19 -or $h -lt 7) }
+function ConvertTo-Color($hex, $a = 255) { $v = [Convert]::ToInt32($hex, 16); [Windows.Media.Color]::FromArgb($a, ($v -shr 16 -band 255), ($v -shr 8 -band 255), ($v -band 255)) }
+function ConvertTo-DColor($hex) { $v = [Convert]::ToInt32($hex, 16); [Drawing.Color]::FromArgb(255, ($v -shr 16 -band 255), ($v -shr 8 -band 255), ($v -band 255)) }
+$script:menuPalKey = ""
+function Update-MenuTheme($pal) {
+    $key = ($pal.Keys | Sort-Object | ForEach-Object { $pal[$_] }) -join ""
+    if ($key -eq $script:menuPalKey) { return }
+    $script:menuPalKey = $key
+    # right-click menu (WPF)
+    $menu.Resources["MenuBg"]     = [Windows.Media.SolidColorBrush]::new((ConvertTo-Color $pal.bg1 0xF2))
+    $menu.Resources["MenuBorder"] = [Windows.Media.SolidColorBrush]::new((ConvertTo-Color $pal.accent2))
+    $menu.Resources["MenuHi"]     = [Windows.Media.SolidColorBrush]::new((ConvertTo-Color $pal.accent 0x40))
+    $menu.Resources["MenuText"]   = [Windows.Media.SolidColorBrush]::new((ConvertTo-Color $pal.text))
+    $menu.Resources["MenuSub"]    = [Windows.Media.SolidColorBrush]::new((ConvertTo-Color $pal.sub))
+    $menu.Resources["MenuAccent"] = [Windows.Media.SolidColorBrush]::new((ConvertTo-Color $pal.accent))
+    # tray menu (WinForms) + tray icon
+    if (Get-Variable trayMenu -Scope Script -EA 0) {
+        $bg = ConvertTo-DColor $pal.bg1; $ac = ConvertTo-DColor $pal.accent
+        [WidgetColors]::Bg = $bg; [WidgetColors]::Border = ConvertTo-DColor $pal.accent2; [WidgetColors]::Text = ConvertTo-DColor $pal.text
+        [WidgetColors]::Hi = [Drawing.Color]::FromArgb(255, [int]($bg.R * 0.7 + $ac.R * 0.3), [int]($bg.G * 0.7 + $ac.G * 0.3), [int]($bg.B * 0.7 + $ac.B * 0.3))
+        $trayMenu.BackColor = $bg; foreach ($it in $trayMenu.Items) { $it.ForeColor = [WidgetColors]::Text }
+        $trayMenu.Invalidate()
+        Set-TrayIcon (ConvertTo-DColor $pal.accent) (ConvertTo-DColor $pal.accent2)
+    }
+}
 function Update-Theme {
-    $pal = Get-Palette $cfg.theme (Test-Night)
+    $script:targetNight = Test-Night
+    $pal = Get-Palette $cfg.theme $script:targetNight
     foreach ($w in $win, $script:reqWin, $script:pickWin, $script:favWin) { if ($w) { Update-ThemeTree $w $pal } }
+    Update-MenuTheme $pal
 }
 $thMenu = New-Object Windows.Controls.MenuItem; $thMenu.Header = "Theme"
 foreach ($tn in $Themes.Keys) {
@@ -733,7 +1106,7 @@ foreach ($tn in $Themes.Keys) {
     })
     [void]$thMenu.Items.Add($mi)
 }
-[void]$thMenu.Items.Add((New-Object Windows.Controls.Separator))
+$sep = New-Object Windows.Controls.Separator; $sep.Style = $menu.FindResource("MenuSep"); [void]$thMenu.Items.Add($sep)
 $adItem = New-Object Windows.Controls.MenuItem; $adItem.Header = "Auto dark at night (19:00–07:00)"; $adItem.IsCheckable = $true; $adItem.IsChecked = [bool]$cfg.autoDark
 $adItem.Add_Click({ $cfg.autoDark = $adItem.IsChecked; $cfg | ConvertTo-Json | Set-Content $cfgPath; Update-Theme })
 [void]$thMenu.Items.Add($adItem)
@@ -745,13 +1118,41 @@ $themeTimer.Add_Tick({ Update-Theme }); $themeTimer.Start()
 $win.Add_ContentRendered({ Update-Theme })
 # ---------- Tray icon: hide/show the widget ----------
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$bmp = New-Object Drawing.Bitmap 32, 32
-$g = [Drawing.Graphics]::FromImage($bmp); $g.SmoothingMode = "AntiAlias"; $g.TextRenderingHint = "AntiAliasGridFit"
-$g.FillEllipse((New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.Point]::new(0,0)), ([Drawing.Point]::new(32,32)), ([Drawing.Color]::FromArgb(255,255,158,199)), ([Drawing.Color]::FromArgb(255,185,140,255))), 1, 1, 30, 30)
-$g.DrawString([string][char]0x266A, (New-Object Drawing.Font "Segoe UI Symbol", 15, ([Drawing.FontStyle]::Bold)), [Drawing.Brushes]::White, 5, 1)
-$g.Dispose()
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @"
+using System; using System.Drawing; using System.Windows.Forms; using System.Runtime.InteropServices;
+public class WidgetColors : ProfessionalColorTable {
+    public static Color Bg = Color.FromArgb(43,26,47), Border = Color.FromArgb(185,140,255), Hi = Color.FromArgb(107,66,93), Text = Color.FromArgb(255,240,246);
+    public override Color ToolStripDropDownBackground { get { return Bg; } }
+    public override Color ImageMarginGradientBegin { get { return Bg; } }
+    public override Color ImageMarginGradientMiddle { get { return Bg; } }
+    public override Color ImageMarginGradientEnd { get { return Bg; } }
+    public override Color MenuBorder { get { return Border; } }
+    public override Color MenuItemBorder { get { return Hi; } }
+    public override Color MenuItemSelected { get { return Hi; } }
+    public override Color MenuItemSelectedGradientBegin { get { return Hi; } }
+    public override Color MenuItemSelectedGradientEnd { get { return Hi; } }
+    public override Color SeparatorDark { get { return Border; } }
+    public override Color SeparatorLight { get { return Bg; } }
+}
+public class WidgetRenderer : ToolStripProfessionalRenderer {
+    public WidgetRenderer() : base(new WidgetColors()) { RoundedEdges = true; }
+    protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) { e.TextColor = WidgetColors.Text; base.OnRenderItemText(e); }
+}
+public static class IconUtil { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }
+"@
+$script:trayHicon = [IntPtr]::Zero
+function Set-TrayIcon($c1, $c2) {
+    $bmp = New-Object Drawing.Bitmap 32, 32
+    $g = [Drawing.Graphics]::FromImage($bmp); $g.SmoothingMode = "AntiAlias"; $g.TextRenderingHint = "AntiAliasGridFit"
+    $g.FillEllipse((New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.Point]::new(0,0)), ([Drawing.Point]::new(32,32)), $c1, $c2), 1, 1, 30, 30)
+    $g.DrawString([string][char]0x266A, (New-Object Drawing.Font "Segoe UI Symbol", 15, ([Drawing.FontStyle]::Bold)), [Drawing.Brushes]::White, 5, 1)
+    $g.Dispose()
+    $h = $bmp.GetHicon(); $tray.Icon = [Drawing.Icon]::FromHandle($h); $bmp.Dispose()
+    if ($script:trayHicon -ne [IntPtr]::Zero) { [void][IconUtil]::DestroyIcon($script:trayHicon) }
+    $script:trayHicon = $h
+}
 $tray = New-Object Windows.Forms.NotifyIcon
-$tray.Icon = [Drawing.Icon]::FromHandle($bmp.GetHicon()); $tray.Text = "Radio widget"; $tray.Visible = $true
+$tray.Text = "Radio widget"; Set-TrayIcon ([Drawing.Color]::FromArgb(255,255,158,199)) ([Drawing.Color]::FromArgb(255,185,140,255)); $tray.Visible = $true
 
 function Set-WidgetVisible($show) {
     if ($show) { $win.Show(); Send-ToBottom } else { $win.Hide() }
@@ -765,7 +1166,11 @@ $trayReq = $trayMenu.Items.Add("Request a song…"); $trayReq.Add_Click({ Show-R
 $trayFav = $trayMenu.Items.Add("Favorites…"); $trayFav.Add_Click({ Show-Favorites })
 [void]$trayMenu.Items.Add((New-Object Windows.Forms.ToolStripSeparator))
 $trayExit = $trayMenu.Items.Add("Exit"); $trayExit.Add_Click({ $win.Close() })
+$trayMenu.Renderer = New-Object WidgetRenderer
+$trayMenu.ShowImageMargin = $false; $trayMenu.Padding = New-Object Windows.Forms.Padding 4
+try { $trayMenu.Font = New-Object Drawing.Font "Montserrat", 9.5, ([Drawing.FontStyle]::Regular) } catch {}
 $tray.ContextMenuStrip = $trayMenu
+$script:menuPalKey = ""; Update-MenuTheme (Get-Palette $cfg.theme (Test-Night))
 $tray.Add_MouseClick({ param($s, $e) if ($e.Button -eq "Left") { Set-WidgetVisible (-not $win.IsVisible) } })
 
 $hideItem = New-Object Windows.Controls.MenuItem; $hideItem.Header = "Hide (show again from tray)"

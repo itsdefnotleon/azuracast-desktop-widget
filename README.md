@@ -14,7 +14,8 @@ A small "Now Playing" widget for Windows that sits on your wallpaper and shows w
 - **Up next & recently played:** show either one, both, or neither
 - **Schedule:** the station's upcoming shows, with the current one highlighted
 - **Any AzuraCast server:** *Change stream…* lists every public station on a server, so you can click one to switch
-- **Themes:** Neuro-sama, Evil Neuro, Turtle, Ocean, Sunset, Mono, plus an optional automatic dark mode from 19:00 to 07:00
+- **leon.music support:** point *Change stream…* at a leon.music server, sign in, and play your own library, either a playlist or a shuffle of all songs. You get previous/next buttons, cover art and auto-advance.
+- **Themes:** Neuro-sama, Evil Neuro, Turtle, Ocean, Sunset, Mono, plus an optional automatic night mode from 19:00 to 07:00 with moonlit colors. The right-click menu, tray menu and tray icon follow the theme too.
 - **Desktop-only:** it stays behind your windows, survives *Show desktop* (Win+D), and has no taskbar button
 - **Hanging sign mode:** the widget hangs from the top of the screen on two ropes
 - **Adjustable:** opacity and size (60–200%), plus a tray icon to hide or show it
@@ -48,3 +49,4 @@ The widget starts on **Swarm Radio** (`stream.zyphonic.co.uk`). Use *Change stre
 | `Start Widget.vbs` | Launcher that hides the console window |
 | `settings.json` | Your settings, created automatically and not tracked by git |
 | `favorites.json` | Your favorite songs, created automatically and not tracked by git |
+| `cache/` | Recently played leon.music songs and covers (the 15 newest), not tracked by git |
