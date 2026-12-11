@@ -50,7 +50,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
           <TextBlock x:Name="Info" Foreground="#FFB98CFF" FontSize="10" FontWeight="SemiBold" Margin="0,6,0,0"/>
         </StackPanel>
       </DockPanel>
-      <Grid Margin="0,14,0,0" Height="5">
+      <Grid x:Name="Seek" Margin="0,9,0,-5" Height="15" Background="Transparent">
+      <Grid Height="5" VerticalAlignment="Center">
         <Border CornerRadius="3" Background="#33FF9EC7"/>
         <Border x:Name="Bar" CornerRadius="3" RenderTransformOrigin="0,0.5"><Border.RenderTransform><ScaleTransform x:Name="BarScale" ScaleX="0"/></Border.RenderTransform>
           <Border.Background>
@@ -60,6 +61,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
             </LinearGradientBrush>
           </Border.Background>
         </Border>
+      </Grid>
       </Grid>
       <DockPanel Margin="0,4,0,0">
         <TextBlock x:Name="Elapsed" Foreground="#FFE8C3D8" FontSize="10"/>
@@ -700,6 +702,8 @@ function Get-LeonCover($coverId) {
 function Set-SourceUi {
     $leon = Test-Leon
     $prevBtn.Visibility = $nextBtn.Visibility = $(if ($leon) { "Visible" } else { "Collapsed" })
+    $seek.Cursor = $(if ($leon) { [Windows.Input.Cursors]::Hand } else { $null })
+    $seek.ToolTip = $(if ($leon) { "Click or drag to jump" } else { $null })
     if ($leon) { $win.FindName("ReqBtn").Visibility = "Collapsed"; $sched.Visibility = "Collapsed" }
     else { $sched.Visibility = $(if ($cfg.schedule) { "Visible" } else { "Collapsed" }) }
 }
@@ -764,12 +768,13 @@ function Get-LeonTimes {
         $nd = $player.PlaybackSession.NaturalDuration.TotalSeconds
         if ($script:seg) { $pos -= $script:seg.start; $dur = $script:seg.end - $script:seg.start } elseif ($nd -gt 0) { $dur = $nd }
     }
-    @{ pos = [math]::Max(0, $pos); dur = $dur }
+    @{ pos = [math]::Max(0.0, [double]$pos); dur = [double]$dur }
 }
 function Show-LeonProgress {
+    if ($script:seeking) { return }
     $tm = Get-LeonTimes
     if (-not $tm -or $tm.dur -le 0) { $ui.BarScale.ScaleX = 0; $ui.Elapsed.Text = ""; $ui.Duration.Text = ""; return }
-    $ui.BarScale.ScaleX = [math]::Min(1, $tm.pos / $tm.dur)
+    $ui.BarScale.ScaleX = [math]::Min(1.0, [double]$tm.pos / $tm.dur)
     $ui.Elapsed.Text = Format-Time $tm.pos; $ui.Duration.Text = Format-Time $tm.dur
 }
 function Stop-LeonDownload { if ($script:dl) { try { $script:dl.wc.CancelAsync() } catch {}; $script:dl = $null } }
@@ -844,6 +849,35 @@ $prevBtn.Add_Click({
     else { Start-LeonTrack ($script:qi - 1) $script:playing }
 })
 $nextBtn.Add_Click({ Start-LeonTrack ($script:qi + 1) $true })
+
+# ---------- Seeking: click or drag on the progress bar (leon.music only; radio is live) ----------
+$seek = $win.FindName("Seek"); $script:seeking = $false; $script:seekFrac = 0
+function Set-SeekPreview($e) {
+    $script:seekFrac = [math]::Min(1.0, [math]::Max(0.0, [double]$e.GetPosition($seek).X / [math]::Max(1.0, $seek.ActualWidth)))
+    $tm = Get-LeonTimes
+    $ui.BarScale.ScaleX = $script:seekFrac
+    if ($tm) { $ui.Elapsed.Text = Format-Time ($script:seekFrac * $tm.dur) }
+}
+$seek.Add_MouseLeftButtonDown({
+    param($s, $e)
+    $e.Handled = $true                                   # don't start a window drag
+    if (-not (Test-Leon) -or -not $script:curTrackId) { return }
+    $script:seeking = $true; [void]$seek.CaptureMouse(); Set-SeekPreview $e
+})
+$seek.Add_MouseMove({ param($s, $e) if ($script:seeking) { Set-SeekPreview $e } })
+$seek.Add_MouseLeftButtonUp({
+    param($s, $e)
+    if (-not $script:seeking) { return }
+    $seek.ReleaseMouseCapture(); $script:seeking = $false
+    $tm = Get-LeonTimes
+    if ($tm -and $tm.dur -gt 0) {
+        $target = $script:seekFrac * $tm.dur
+        if ($script:seg) { $target += $script:seg.start }
+        $player.PlaybackSession.Position = [TimeSpan]::FromSeconds([math]::Min($target, ($script:seekFrac * $tm.dur) + $(if ($script:seg) { $script:seg.start } else { 0 })))
+    }
+    Show-LeonProgress
+})
+$seek.Add_LostMouseCapture({ $script:seeking = $false })
 function Switch-Leon($server, $playlist) {
     if ($script:playing) { Stop-Playback }
     Stop-LeonDownload; $player.Source = $null; $script:curTrackId = $null; $script:queue = @()
